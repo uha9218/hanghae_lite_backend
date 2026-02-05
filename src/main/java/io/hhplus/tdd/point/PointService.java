@@ -64,4 +64,14 @@ public class PointService {
             throw new IllegalArgumentException("최대 보유 한도(" + maxBalance + "원)를 초과할 수 없습니다");
         }
     }
+
+    /**
+     * 포인트를 사용합니다.
+     * (아직 로직이 구현되지 않은 상태)
+     */
+    public UserPoint use(long userId, long amount) {
+        // TDD의 RED -> GREEN 단계로 가기 위해 우선 컴파일만 되도록 임시값을 반환합니다.
+        // 이 상태로 테스트를 돌리면 모든 케이스는 실패(RED)할 것입니다.
+        return UserPoint.empty(userId);
+    }
 }
