@@ -108,21 +108,15 @@ public class PointService {
 
     /**
      * 특정 유저의 포인트 충전/이용 내역을 조회합니다.
-     * (아직 로직이 구현되지 않은 상태)
      */
     public List<PointHistory> history(long userId) {
-        // TDD의 RED -> GREEN 단계로 가기 위해 우선 컴파일만 되도록 임시값을 반환합니다.
-        // 이 상태로 테스트를 돌리면 모든 케이스는 실패(RED)할 것입니다.
-        return List.of();
+        return pointHistoryTable.selectAllByUserId(userId);
     }
 
     /**
      * 특정 유저의 포인트를 조회합니다.
-     * (아직 로직이 구현되지 않은 상태)
      */
     public UserPoint point(long userId) {
-        // TDD의 RED -> GREEN 단계로 가기 위해 우선 컴파일만 되도록 임시값을 반환합니다.
-        // 이 상태로 테스트를 돌리면 모든 케이스는 실패(RED)할 것입니다.
-        return UserPoint.empty(userId);
+        return userPointTable.selectById(userId);
     }
 }
