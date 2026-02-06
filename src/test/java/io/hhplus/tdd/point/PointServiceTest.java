@@ -533,4 +533,122 @@ class PointServiceTest {
         List<PointHistory> historiesAfter = pointHistoryTable.selectAllByUserId(userId);
         assertThat(historiesAfter).hasSize(historyCountBefore);
     }
+
+    /**
+     * 테스트 케이스 15:
+     * 특정 유저의 내역 조회 성공
+     * 의미:
+     * 저장된 여러 건의 충전/사용 내역이 유저별로 정확히 반환되는지 확인합니다.
+     * 검증:
+     * 1. 반환된 리스트의 크기가 3인지 확인합니다.
+     * 2. 각 내역의 타입과 금액이 순서대로 맞는지 확인합니다.
+     */
+    @Test
+    @DisplayName("15. 특정 유저의 내역 조회 성공")
+    void history_existingUser_shouldReturnAllHistories() {
+        // given - 준비
+        long userId = 1L;
+        long firstChargeAmount = 1000L;
+        long secondChargeAmount = 2000L;
+        long useAmount = 1500L;
+        
+        // 특정 유저가 2번 충전하고 1번 사용한 상태를 만듭니다.
+        pointService.charge(userId, firstChargeAmount);
+        pointService.charge(userId, secondChargeAmount);
+        pointService.use(userId, useAmount);
+
+        // when - 실행
+        List<PointHistory> histories = pointService.history(userId);
+
+        // then - 검증
+        // 1. 반환된 리스트의 크기가 3인지 확인
+        assertThat(histories).hasSize(3);
+
+        // 2. 각 내역의 타입과 금액이 순서대로 맞는지 확인
+        // 첫 번째: 충전 1000원
+        assertThat(histories.get(0).type()).isEqualTo(TransactionType.CHARGE);
+        assertThat(histories.get(0).amount()).isEqualTo(firstChargeAmount);
+        assertThat(histories.get(0).userId()).isEqualTo(userId);
+
+        // 두 번째: 충전 2000원
+        assertThat(histories.get(1).type()).isEqualTo(TransactionType.CHARGE);
+        assertThat(histories.get(1).amount()).isEqualTo(secondChargeAmount);
+        assertThat(histories.get(1).userId()).isEqualTo(userId);
+
+        // 세 번째: 사용 1500원
+        assertThat(histories.get(2).type()).isEqualTo(TransactionType.USE);
+        assertThat(histories.get(2).amount()).isEqualTo(useAmount);
+        assertThat(histories.get(2).userId()).isEqualTo(userId);
+    }
+
+    /**
+     * 테스트 케이스 16:
+     * 내역이 없는 유저 조회
+     * 의미:
+     * 활동 기록이 전혀 없는 유저의 내역을 조회할 때의 안정성을 확인합니다.
+     * 검증:
+     * 1. 에러가 발생하는 대신 빈 리스트가 반환되는가?
+     */
+    @Test
+    @DisplayName("16. 내역이 없는 유저 조회 시 빈 리스트가 반환된다")
+    void history_userWithNoHistory_shouldReturnEmptyList() {
+        // given - 준비
+        long userId = 99L; // 활동이 없는 유저
+
+        // when - 실행
+        List<PointHistory> histories = pointService.history(userId);
+
+        // then - 검증
+        // 빈 리스트가 반환되어야 함
+        assertThat(histories).isEmpty();
+    }
+
+    /**
+     * 테스트 케이스 17:
+     * 기존 유저의 포인트 조회
+     * 의미:
+     * 현재 잔액이 정상적으로 반환되는지 확인합니다.
+     * 검증:
+     * 1. 반환된 UserPoint.point()가 3000인지 확인합니다.
+     */
+    @Test
+    @DisplayName("17. 기존 유저의 포인트 조회")
+    void point_existingUser_shouldReturnCurrentBalance() {
+        // given - 준비
+        long userId = 1L;
+        long initialBalance = 3000L;
+        // 미리 3000 포인트를 가진 유저를 DB에 저장
+        userPointTable.insertOrUpdate(userId, initialBalance);
+
+        // when - 실행
+        UserPoint resultPoint = pointService.point(userId);
+
+        // then - 검증
+        // 반환된 UserPoint.point()가 3000인지 확인
+        assertThat(resultPoint.point()).isEqualTo(3000L);
+        assertThat(resultPoint.id()).isEqualTo(userId);
+    }
+
+    /**
+     * 테스트 케이스 18:
+     * 신규 유저의 포인트 조회
+     * 의미:
+     * DB에 데이터가 없는 신규 유저 조회 시 기본값 처리를 확인합니다.
+     * 검증:
+     * 1. 0 포인트를 가진 UserPoint 객체가 반환되어야 합니다 (기존 UserPointTable.selectById의 기본 동작 활용).
+     */
+    @Test
+    @DisplayName("18. 신규 유저의 포인트 조회 시 0 포인트가 반환된다")
+    void point_newUser_shouldReturnZeroBalance() {
+        // given - 준비
+        long userId = 999L; // 신규 유저 (DB에 데이터 없음)
+
+        // when - 실행
+        UserPoint resultPoint = pointService.point(userId);
+
+        // then - 검증
+        // 0 포인트를 가진 UserPoint 객체가 반환되어야 함
+        assertThat(resultPoint.point()).isEqualTo(0L);
+        assertThat(resultPoint.id()).isEqualTo(userId);
+    }
 }
